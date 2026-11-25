@@ -1,5 +1,129 @@
 # @biomejs/biome
 
+## 2.6.10
+
+### Patch Changes
+
+- [#13358](https://github.com/biomejs/biome/pull/13358) [`d82324e`](https://github.com/biomejs/biome/commit/d82324eda969e01100eeba9d1cc04394d3575a98) Thanks [@dyc3](https://github.com/dyc3)! - Added the nursery rule [`noBreakInNestedLoop`](https://biomejs.dev/linter/rules/no-break-in-nested-loop/), which reports `break` statements without a label inside nested loops and inside `switch` statements in loops. Enable the `checkContinue` option to also report `continue` statements without a label.
+  
+  ```js
+  for (const item of items) {
+    for (const child of item.children) {
+      break; // reported
+    }
+  }
+  ```
+
+- [#13300](https://github.com/biomejs/biome/pull/13300) [`1001924`](https://github.com/biomejs/biome/commit/1001924412f9e612a6cd99654b788fcae527ee39) Thanks [@dyc3](https://github.com/dyc3)! - Added the nursery rule [`noConvexTopOfHourCrons`](https://biomejs.dev/linter/rules/no-convex-top-of-hour-crons/), which reports Convex cron jobs scheduled at the start of the hour, the busiest time for most apps.
+  
+  ```js
+  crons.hourly("cleanup", { minuteUTC: 0 }, internal.tasks.cleanup);
+  ```
+
+- [#13282](https://github.com/biomejs/biome/pull/13282) [`5201ae5`](https://github.com/biomejs/biome/commit/5201ae561ba112df83a263fb7c17d6fad705353a) Thanks [@dyc3](https://github.com/dyc3)! - Added the nursery rule [`noOuterScopeInIsolatedFunctions`](https://biomejs.dev/linter/rules/no-outer-scope-in-isolated-functions/), which reports uses of variables, `this`, and `super` from outside a function that runs apart from the code around it, such as a function passed to `makeSynchronous()` or marked with an `@isolated` comment.
+  
+  ```js
+  const url = "https://example.com";
+  
+  makeSynchronous(async () => {
+  	const response = await fetch(url); // `url` doesn't exist where the function runs
+  	return response.text();
+  });
+  ```
+
+- [#13224](https://github.com/biomejs/biome/pull/13224) [`19fb503`](https://github.com/biomejs/biome/commit/19fb503d9e6cd75d9987578ef99affb24f4595a1) Thanks [@dyc3](https://github.com/dyc3)! - Added the new nursery rule [`noTanstackQueryUnstableDeps`](https://biomejs.dev/linter/rules/no-tanstack-query-unstable-deps/), which reports the object returned by a TanStack Query hook, such as `useQuery` or `useMutation`, when it is used directly as a dependency of `useEffect`, `useMemo`, or `useCallback`. This object can be a new object on every render, so React treats the dependencies as changed on every render.
+  
+  ```js
+  const mutation = useMutation({ mutationFn });
+  const callback = useCallback(() => mutation.mutate("hello"), [mutation]);
+  ```
+
+- [#12560](https://github.com/biomejs/biome/pull/12560) [`1413bf8`](https://github.com/biomejs/biome/commit/1413bf886b75b7559d80622b3591bff13c93fdb7) Thanks [@dyc3](https://github.com/dyc3)! - Added the nursery rule [`noVueComputedPropertyCall`](https://biomejs.dev/linter/rules/no-vue-computed-property-call/), which disallows calling a Vue computed property whose value is not a function. Calling such a value throws an error when the code runs.
+  
+  ```vue
+  <script>
+  export default {
+    computed: {
+      total() {
+        return 42;
+      },
+    },
+    methods: {
+      log() {
+        console.log(this.total()); // reported
+      },
+    },
+  };
+  </script>
+  ```
+
+- [#13322](https://github.com/biomejs/biome/pull/13322) [`025c012`](https://github.com/biomejs/biome/commit/025c012387af813760e09b4926af360a413fd71e) Thanks [@dyc3](https://github.com/dyc3)! - Added the nursery rule [`noVueContentOutsideBlock`](https://biomejs.dev/linter/rules/no-vue-content-outside-block/), which reports text and code placed outside of the top-level blocks of a Vue component. Vue drops this content, so it never renders or runs.
+  
+  For example, `console.log(1);` below is reported:
+  
+  ```vue
+  <template>
+    <div>Hello</div>
+  </template>
+  
+  console.log(1);
+  
+  <script>
+  export default {};
+  </script>
+  ```
+
+- [#13248](https://github.com/biomejs/biome/pull/13248) [`b7a3678`](https://github.com/biomejs/biome/commit/b7a36784d62521c33b9a8121cd69cb9859e72752) Thanks [@dyc3](https://github.com/dyc3)! - Added the nursery rule [`useConsistentExistenceIndexCheck`](https://biomejs.dev/linter/rules/use-consistent-existence-index-check/), which reports checks such as `index < 0`, `index >= 0`, and `index > -1` on the result of `indexOf()`, `lastIndexOf()`, `findIndex()`, or `findLastIndex()`, and suggests comparing with `-1` instead.
+  
+  ```js
+  const index = list.indexOf(item);
+  if (index < 0) {}
+  ```
+
+- [#13326](https://github.com/biomejs/biome/pull/13326) [`c3bd8ba`](https://github.com/biomejs/biome/commit/c3bd8ba5d346422d123a31114c39abde086e87ad) Thanks [@dyc3](https://github.com/dyc3)! - Added the nursery rule [`useTanstackQueryQueryOptions`](https://biomejs.dev/linter/rules/use-tanstack-query-query-options/), which reports TanStack Query options that set `queryKey` or `queryFn` where the query is used, and query keys that are written by hand in query client methods. Creating the options once with `queryOptions()` keeps the key and the function of a query together.
+  
+  ```js
+  import { useQuery, useQueryClient } from "@tanstack/react-query";
+  
+  function Todo({ id }) {
+      const query = useQuery({ queryKey: ["todo", id], queryFn: () => fetchTodo(id) });
+  
+      const queryClient = useQueryClient();
+      const refresh = () => queryClient.invalidateQueries({ queryKey: ["todo", id] });
+  }
+  ```
+
+- [#13367](https://github.com/biomejs/biome/pull/13367) [`addf04a`](https://github.com/biomejs/biome/commit/addf04a90e9d73b935ab390e64c09d547f271b4e) Thanks [@dyc3](https://github.com/dyc3)! - Fixed [#13320](https://github.com/biomejs/biome/issues/13320): [`noUnnecessaryConditions`](https://biomejs.dev/linter/rules/no-unnecessary-conditions/) no longer reports loops whose condition is the literal `true`, such as `while (true) {}`, `do {} while (true)`, and `for (; true;) {}`.
+
+- [#12903](https://github.com/biomejs/biome/pull/12903) [`16aaa88`](https://github.com/biomejs/biome/commit/16aaa88bb3fb45d041f1efd93ebaab26159ff5d8) Thanks [@yeliex](https://github.com/yeliex)! - Added the nursery rule [`useConsistentBooleanProps`](https://biomejs.dev/linter/rules/use-consistent-boolean-props/). When enabled, it requires `<Foo bar={true} />` by default. Set `mode` to `"implicit"` to require the shorthand `<Foo bar />`.
+
+- [#12550](https://github.com/biomejs/biome/pull/12550) [`6b63f72`](https://github.com/biomejs/biome/commit/6b63f72a1caedcd632ec19bcd70059c663d1a20c) Thanks [@atharv1205](https://github.com/atharv1205)! - Fixed the formatter output changing on a second run for logical chains. The formatter now flattens a parenthesized right operand with the same logical operator and more than two operands into the surrounding chain on the first pass. Previously, the operands of the removed group stayed together and the next format changed the output again.
+  
+  ```diff
+    return (
+      aaaaaaaaaaaaaaaaaaaa &&
+      bbbbbbbbbbbbbbbbbbbbbbb &&
+  -   cccccccccccccccccccc && dddddddddddddddddddddd &&
+  +   cccccccccccccccccccc &&
+  +   dddddddddddddddddddddd &&
+      eeeeeeeeeeeeeeeeeeeeeeeee
+    );
+  ```
+
+- [#13405](https://github.com/biomejs/biome/pull/13405) [`771de3e`](https://github.com/biomejs/biome/commit/771de3e3c23f44ff69c20f4dc97bc1e9e2ed8f1d) Thanks [@dyc3](https://github.com/dyc3)! - Fixed [#13392](https://github.com/biomejs/biome/issues/13392): [`useNullishCoalescing`](https://biomejs.dev/linter/rules/use-nullish-coalescing/) no longer reports `flag || other` when `flag` is a parameter whose default value removes `undefined` from its type, such as `flag: boolean | undefined = false`.
+
+- [#13270](https://github.com/biomejs/biome/pull/13270) [`2d30ad9`](https://github.com/biomejs/biome/commit/2d30ad92fe94dcb8863757f9cb7a4a7d4f135a1a) Thanks [@dyc3](https://github.com/dyc3)! - Added the new nursery rule [`noScssDeprecatedColorFunctions`](https://biomejs.dev/linter/rules/no-scss-deprecated-color-functions/). It reports the deprecated Sass functions that read one channel of a color, such as `red()`, `color.hue()` and `opacity()`, and suggests `color.channel()` instead.
+  
+  ```scss
+  a {
+    opacity: opacity($brand);
+  }
+  ```
+
+- [#13418](https://github.com/biomejs/biome/pull/13418) [`4de11d2`](https://github.com/biomejs/biome/commit/4de11d24c5618dc1d79ba1236c9dd3568c2228dc) Thanks [@ematipico](https://github.com/ematipico)! - Fixed a bug where Biome couldn't properly parse Svelte `{#each}` blocks when some syntax was used to define the keys.
+
+- [#12587](https://github.com/biomejs/biome/pull/12587) [`e97ca39`](https://github.com/biomejs/biome/commit/e97ca39e6916278c4e65ee52c59e4898e0dd2a6a) Thanks [@kristoferma](https://github.com/kristoferma)! - Fixed [#10987](https://github.com/biomejs/biome/issues/10987): [`useErrorCause`](https://biomejs.dev/linter/rules/use-error-cause/) now finds the `cause` in the last argument of a custom error class whose second argument isn't an object, such as `new ErrorWithCode("message", "E_CODE", { cause: err })`. Built-in errors keep their usual options position, which is the third argument for `AggregateError`: `new AggregateError(errors, "message", { cause: err })` is now valid, and `new AggregateError(errors, { cause: err })` is now reported, because that object is the message and the cause is lost.
+
 ## 2.6.9
 
 ### Patch Changes
