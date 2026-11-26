@@ -524,6 +524,20 @@ where
     parsed
 }
 
+/// Inside a blockquote, returns `true` when the current line break is followed
+/// by a line without the quote prefix, even a blank one. That line ends the
+/// quote, so it also ends every list inside it; the blank-line lookahead must
+/// not take an item of an outer list for the next item of this one.
+fn quote_ends_after_newline(p: &mut MarkdownParser) -> bool {
+    let quote_depth = p.state().block_quote_depth;
+    quote_depth > 0
+        && p.at(NEWLINE)
+        && p.lookahead(|p| {
+            p.bump(NEWLINE);
+            !has_quote_prefix(p, quote_depth)
+        })
+}
+
 fn is_at_list_end_common<M, FAt, FMarker, FNewline>(
     p: &mut MarkdownParser,
     marker_state: Option<M>,
@@ -632,6 +646,10 @@ impl ParseNodeList for BulletList {
 
     fn is_at_list_end(&self, p: &mut Self::Parser<'_>) -> bool {
         let marker_indent = self.marker_indent;
+
+        if quote_ends_after_newline(p) {
+            return true;
+        }
 
         // Check blank line at line start with indent awareness BEFORE
         // delegating to is_at_list_end_common (which uses non-indent-aware check).
@@ -1155,6 +1173,10 @@ impl ParseNodeList for OrderedList {
     fn is_at_list_end(&self, p: &mut Self::Parser<'_>) -> bool {
         let marker_indent = self.marker_indent;
         let marker_delim = self.marker_delim;
+
+        if quote_ends_after_newline(p) {
+            return true;
+        }
 
         if p.is_at_line_start() && at_blank_line_start(p) {
             // Check if there's an ordered item after blank lines
